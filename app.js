@@ -84,7 +84,7 @@ var searchQuery = '';
 
 // Status values as stored in the sheet.
 var STATUSES = ['In Progress', 'Idea', 'Saved', 'Done'];
-var CATEGORIES = ['Project', 'Video', 'Paper'];
+var ideaFilter = 'All';
 
 var ICON_LINK =
   '<svg viewBox="0 0 24 24" aria-label="Has resource"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>';
@@ -94,6 +94,8 @@ var searchInput = document.getElementById('searchInput');
 var overlay = document.getElementById('overlay');
 var form = document.getElementById('projectForm');
 var sheetTitle = document.getElementById('sheetTitle');
+var projectSheet = document.getElementById('projectSheet');
+var editBtn = document.getElementById('editBtn');
 var deleteBtn = document.getElementById('deleteBtn');
 var metaRow = document.getElementById('metaRow');
 var saveBtn = document.getElementById('saveBtn');
@@ -215,16 +217,11 @@ function matchesSearch(p) {
 function render() {
   subtitleEl.textContent = allProjects.length + ' project' + (allProjects.length === 1 ? '' : 's') + ' total';
 
-  CATEGORIES.forEach(function (cat) {
-    var n = allProjects.filter(function (p) {
-      return p.Category === cat;
-    }).length;
-    document.getElementById('stat-' + cat).textContent = n;
-  });
-
   STATUSES.forEach(function (status) {
     var items = allProjects.filter(function (p) {
-      return p.Status === status && matchesSearch(p);
+      if (p.Status !== status) return false;
+      if (status === 'Idea' && ideaFilter !== 'All' && p.Category !== ideaFilter) return false;
+      return matchesSearch(p);
     });
     document.getElementById('count-' + status).textContent = items.length;
 
@@ -251,7 +248,9 @@ function render() {
           (p.Note ? '<div class="tile-note">' + escapeHtml(p.Note) + '</div>' : '') +
           '</div>' +
           '<div class="tile-meta">' +
-          '<span class="chip">' +
+          '<span class="chip chip-' +
+          escapeHtml(p.Category) +
+          '">' +
           escapeHtml(p.Category || '-') +
           '</span>' +
           '<span class="indicators">' +
@@ -287,16 +286,53 @@ searchInput.addEventListener('input', function () {
   render();
 });
 
+document.getElementById('ideaFilters').addEventListener('click', function (e) {
+  var btn = e.target.closest('.filter-chip');
+  if (!btn) return;
+  ideaFilter = btn.getAttribute('data-cat');
+  Array.prototype.forEach.call(this.querySelectorAll('.filter-chip'), function (b) {
+    b.classList.toggle('active', b === btn);
+  });
+  render();
+});
+
 /* ================================================================
    PROJECT DIALOG (Read-Only for Public / Editable for Admin)
 ================================================================ */
-function setFormReadOnly(isReadOnly) {
-  document.getElementById('Idea_Name').disabled = isReadOnly;
-  document.getElementById('Category').disabled = isReadOnly;
-  document.getElementById('Status').disabled = isReadOnly;
-  document.getElementById('Resource').disabled = isReadOnly;
-  document.getElementById('Note').disabled = isReadOnly;
-  cancelBtn.textContent = isReadOnly ? 'Close' : 'Cancel';
+// Renders "- " lines as a bullet list and other lines as paragraphs.
+function renderRich(text) {
+  if (!text) return '<p class="muted">—</p>';
+  var html = '';
+  var inList = false;
+  text.split(/\r?\n/).forEach(function (line) {
+    var t = line.trim();
+    if (/^[-*•]\s+/.test(t)) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += '<li>' + escapeHtml(t.replace(/^[-*•]\s+/, '')) + '</li>';
+    } else {
+      if (inList) { html += '</ul>'; inList = false; }
+      if (t) html += '<p>' + escapeHtml(t) + '</p>';
+    }
+  });
+  if (inList) html += '</ul>';
+  return html || '<p class="muted">—</p>';
+}
+
+function showViewMode() {
+  projectSheet.classList.add('viewing');
+  editBtn.style.display = isAdminLoggedIn() ? 'inline-flex' : 'none';
+  deleteBtn.style.display = 'none';
+}
+
+function showEditMode() {
+  projectSheet.classList.remove('viewing');
+  editBtn.style.display = 'none';
+  deleteBtn.style.display = 'inline-block';
+  deleteBtn.disabled = false;
+  saveBtn.textContent = 'Update';
+  cancelBtn.textContent = 'Cancel';
+  sheetTitle.textContent = 'Edit Project';
+  document.getElementById('Idea_Name').focus();
 }
 
 document.getElementById('addBtn').addEventListener('click', openAdd);
@@ -304,19 +340,19 @@ document.getElementById('addBtn').addEventListener('click', openAdd);
 function openAdd() {
   if (!isAdminLoggedIn()) return openLoginModal();
   form.reset();
-  setFormReadOnly(false);
   document.getElementById('rowIndex').value = '';
   document.getElementById('ID_Project').value = '';
-  sheetTitle.textContent = 'New Project';
-  deleteBtn.style.display = 'none';
   metaRow.style.display = 'none';
+  projectSheet.classList.remove('viewing');
+  editBtn.style.display = 'none';
+  deleteBtn.style.display = 'none';
   saveBtn.textContent = 'Save';
+  cancelBtn.textContent = 'Cancel';
+  sheetTitle.textContent = 'New Project';
   overlay.classList.add('open');
 }
 
 function openProjectDialog(p) {
-  var isAdmin = isAdminLoggedIn();
-
   document.getElementById('rowIndex').value = p.rowIndex;
   document.getElementById('ID_Project').value = p.ID_Project;
   document.getElementById('Idea_Name').value = p.Idea_Name;
@@ -329,19 +365,32 @@ function openProjectDialog(p) {
   document.getElementById('metaDate').textContent = p.Date_Created || '-';
   metaRow.style.display = 'flex';
 
-  setFormReadOnly(!isAdmin);
+  document.getElementById('viewMetaId').textContent = p.ID_Project;
+  document.getElementById('viewMetaDate').textContent = p.Date_Created || '-';
+  document.getElementById('viewChips').innerHTML =
+    '<span class="chip chip-' +
+    escapeHtml(p.Category) +
+    '">' +
+    escapeHtml(p.Category || '-') +
+    '</span>' +
+    '<span class="chip">' +
+    escapeHtml(p.Status) +
+    '</span>';
+  document.getElementById('viewResource').innerHTML = renderRich(p.Resource);
+  document.getElementById('viewNote').innerHTML = renderRich(p.Note);
 
-  if (isAdmin) {
-    sheetTitle.textContent = 'Edit Project';
-    deleteBtn.style.display = 'inline-block';
-    saveBtn.textContent = 'Update';
-  } else {
-    sheetTitle.textContent = 'Project Details';
-    deleteBtn.style.display = 'none';
-  }
-
+  sheetTitle.textContent = 'Project Details';
+  showViewMode();
   overlay.classList.add('open');
 }
+
+editBtn.addEventListener('click', function () {
+  if (isAdminLoggedIn()) showEditMode();
+});
+
+document.getElementById('closeViewBtn').addEventListener('click', function () {
+  overlay.classList.remove('open');
+});
 
 cancelBtn.addEventListener('click', function () {
   overlay.classList.remove('open');

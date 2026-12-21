@@ -26,31 +26,13 @@
             </svg>
             <span>Spreadsheet</span>
           </a>
+          <input type="search" id="searchInput" class="search" placeholder="Search…" aria-label="Search projects">
           <button type="button" class="auth-chip" id="authBtn" title="Admin Login">
             <svg id="authIcon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
             </svg>
             <span id="authLabel">Admin</span>
           </button>
-        </div>
-      </div>
-
-      <div class="toolbar">
-        <input type="search" id="searchInput" class="search" placeholder="Search projects…" aria-label="Search projects">
-      </div>
-
-      <div class="stats">
-        <div class="stat" data-cat="Project">
-          <span class="stat-value" id="stat-Project">0</span>
-          <span class="stat-name">Project</span>
-        </div>
-        <div class="stat" data-cat="Video">
-          <span class="stat-value" id="stat-Video">0</span>
-          <span class="stat-name">Video</span>
-        </div>
-        <div class="stat" data-cat="Paper">
-          <span class="stat-value" id="stat-Paper">0</span>
-          <span class="stat-name">Paper</span>
         </div>
       </div>
 
@@ -69,6 +51,12 @@
             <span class="dot"></span>
             <span class="label">Idea</span>
             <span class="count" id="count-Idea">0</span>
+            <div class="filter-chips" id="ideaFilters">
+              <button type="button" class="filter-chip active" data-cat="All">All</button>
+              <button type="button" class="filter-chip" data-cat="Project">Project</button>
+              <button type="button" class="filter-chip" data-cat="Paper">Paper</button>
+              <button type="button" class="filter-chip" data-cat="Video">Video</button>
+            </div>
           </div>
           <div class="tiles" id="cards-Idea"></div>
         </section>
@@ -101,10 +89,36 @@
 
   <!-- Project Detail / Edit Dialog -->
   <div class="overlay" id="overlay">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet" id="projectSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div class="sheet-head">
         <h2 id="sheetTitle">New Project</h2>
-        <button type="button" class="danger admin-only" id="deleteBtn" style="display:none;">Delete</button>
+        <div class="sheet-head-actions">
+          <button type="button" class="secondary admin-only" id="editBtn" style="display:none;">Edit</button>
+          <button type="button" class="danger admin-only" id="deleteBtn" style="display:none;">Delete</button>
+        </div>
+      </div>
+
+      <div class="view-mode" id="viewMode">
+        <div class="view-chips" id="viewChips"></div>
+
+        <div class="view-field">
+          <h3>Resource</h3>
+          <div class="prose" id="viewResource"></div>
+        </div>
+
+        <div class="view-field">
+          <h3>Note</h3>
+          <div class="prose" id="viewNote"></div>
+        </div>
+
+        <div class="readonly-row">
+          <span>ID: <b id="viewMetaId"></b></span>
+          <span>Created: <b id="viewMetaDate"></b></span>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="secondary" id="closeViewBtn">Close</button>
+        </div>
       </div>
 
       <form id="projectForm">
