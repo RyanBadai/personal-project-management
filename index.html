@@ -7,35 +7,42 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23334768'/%3E%3Crect x='7' y='7' width='7' height='18' rx='2' fill='%23b3c6ea'/%3E%3Crect x='18' y='7' width='7' height='12' rx='2' fill='%23dcc593'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
-    <main class="board">
-      <div class="board-header">
-        <div class="board-header-spacer"></div>
-        <div class="board-header-center">
-          <h1 class="board-title">Personal Project Management</h1>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <div class="brand-title-row">
+            <h1 class="board-title">Personal Project Management</h1>
+            <span class="count-pill" id="projectCount">0 Projects</span>
+          </div>
           <p class="board-sub" id="subtitle">Loading projects…</p>
         </div>
-        <div class="board-header-actions">
-          <a class="auth-chip admin-only" href="https://docs.google.com/spreadsheets/d/1lM78tjb1-s4wig5J3tRbmCLHVdwZ1zJNBx2NR2x4fPU/edit?usp=sharing" target="_blank" rel="noopener" title="Open spreadsheet">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 3v18h18V3H3zm8 14H5v-2h6v2zm0-4H5v-2h6v2zm0-4H5V7h6v2zm8 8h-6v-2h6v2zm0-4h-6v-2h6v2zm0-4h-6V7h6v2z"/>
-            </svg>
+        <div class="topbar-actions">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="searchInput" class="search" placeholder="Search projects, tasks, or resources..." aria-label="Search projects">
+            <kbd class="search-kbd">Ctrl K</kbd>
+          </div>
+          <a class="btn admin-only" href="https://docs.google.com/spreadsheets/d/1lM78tjb1-s4wig5J3tRbmCLHVdwZ1zJNBx2NR2x4fPU/edit?usp=sharing" target="_blank" rel="noopener" title="Open spreadsheet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
             <span>Spreadsheet</span>
           </a>
-          <input type="search" id="searchInput" class="search" placeholder="Search…" aria-label="Search projects">
-          <button type="button" class="auth-chip" id="authBtn" title="Admin Login">
+          <button type="button" class="btn" id="authBtn" title="Admin Login">
             <svg id="authIcon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
             <span id="authLabel">Admin</span>
           </button>
         </div>
       </div>
+    </header>
 
+    <main class="board">
       <div class="board-grid">
         <section class="section" data-status="In Progress">
           <div class="section-head">
@@ -84,92 +91,116 @@
 
   <!-- FAB (Admin Only) -->
   <button class="fab admin-only" id="addBtn" title="Add project" aria-label="Add project">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   </button>
 
   <!-- Project Detail / Edit Dialog -->
   <div class="overlay" id="overlay">
     <div class="sheet" id="projectSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div class="sheet-head">
-        <h2 id="sheetTitle">New Project</h2>
+        <div class="sheet-head-title">
+          <h2 id="sheetTitle">New Project</h2>
+          <p class="sheet-mode"><span class="mode-dot"></span><span id="sheetModeText">View Mode</span></p>
+        </div>
         <div class="sheet-head-actions">
-          <button type="button" class="secondary admin-only" id="editBtn" style="display:none;">Edit</button>
-          <button type="button" class="danger admin-only" id="deleteBtn" style="display:none;">Delete</button>
+          <button type="button" class="btn admin-only" id="editBtn" style="display:none;">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            <span>Edit</span>
+          </button>
+          <button type="button" class="btn btn-danger admin-only" id="deleteBtn" style="display:none;">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            <span>Delete</span>
+          </button>
+          <button type="button" class="icon-btn" id="closeXBtn" title="Close" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
         </div>
       </div>
 
+      <!-- View Mode -->
       <div class="view-mode" id="viewMode">
-        <div class="view-chips" id="viewChips"></div>
-
-        <div class="view-field">
-          <h3>Resource</h3>
-          <div class="prose" id="viewResource"></div>
+        <div class="sheet-body view-grid">
+          <div class="view-col">
+            <div class="view-label">Idea Name</div>
+            <div class="view-title" id="viewName"></div>
+            <div class="view-label">Category</div>
+            <div class="view-value" id="viewCategory"></div>
+            <div class="view-label">Status</div>
+            <div class="view-value" id="viewStatus"></div>
+          </div>
+          <div class="view-col">
+            <div class="view-label">Resource</div>
+            <div class="res-list" id="viewResource"></div>
+          </div>
+          <div class="view-col">
+            <div class="view-label">Note</div>
+            <div class="prose" id="viewNote"></div>
+          </div>
         </div>
-
-        <div class="view-field">
-          <h3>Note</h3>
-          <div class="prose" id="viewNote"></div>
-        </div>
-
-        <div class="readonly-row">
-          <span>ID: <b id="viewMetaId"></b></span>
-          <span>Created: <b id="viewMetaDate"></b></span>
-        </div>
-
-        <div class="sheet-actions">
-          <button type="button" class="secondary" id="closeViewBtn">Close</button>
+        <div class="sheet-foot">
+          <div class="sheet-meta">
+            <span>ID: <b id="viewMetaId"></b></span>
+            <span class="meta-sep">·</span>
+            <span>Created: <b id="viewMetaDate"></b></span>
+          </div>
+          <div class="sheet-foot-actions">
+            <button type="button" class="btn" id="closeViewBtn">Close</button>
+          </div>
         </div>
       </div>
 
+      <!-- Edit Mode -->
       <form id="projectForm">
         <input type="hidden" id="rowIndex">
         <input type="hidden" id="ID_Project">
 
-        <div class="form-grid">
-          <div class="field f-name">
-            <label for="Idea_Name">Idea Name *</label>
-            <input type="text" id="Idea_Name" required placeholder="e.g. Neural network for X">
-          </div>
+        <div class="sheet-body edit-grid">
+          <div class="field-col">
+            <div class="field f-name">
+              <label for="Idea_Name">Idea Name <span class="req">*</span></label>
+              <input type="text" id="Idea_Name" required placeholder="e.g. Neural network for X">
+            </div>
 
-          <div class="field f-cat">
-            <label for="Category">Category</label>
-            <select id="Category">
-              <option value="Paper">Paper</option>
-              <option value="Video">Video</option>
-              <option value="Project">Project</option>
-            </select>
-          </div>
+            <div class="field f-cat">
+              <label for="Category">Category</label>
+              <select id="Category">
+                <option value="Paper">Paper</option>
+                <option value="Video">Video</option>
+                <option value="Project">Project</option>
+              </select>
+            </div>
 
-          <div class="field f-status">
-            <label for="Status">Status</label>
-            <select id="Status">
-              <option value="In Progress">In Progress</option>
-              <option value="Idea">Idea</option>
-              <option value="Saved">Saved</option>
-              <option value="Done">Done</option>
-            </select>
+            <div class="field f-status">
+              <label for="Status">Status</label>
+              <select id="Status">
+                <option value="In Progress">In Progress</option>
+                <option value="Idea">Idea</option>
+                <option value="Saved">Saved</option>
+                <option value="Done">Done</option>
+              </select>
+            </div>
           </div>
 
           <div class="field f-resource">
             <label for="Resource">Resource</label>
-            <textarea id="Resource" placeholder="- https://example.com/paper
-- Dataset: Kaggle X"></textarea>
+            <textarea id="Resource" placeholder="- https://example.com/paper&#10;- Dataset: Kaggle X"></textarea>
           </div>
 
           <div class="field f-note">
             <label for="Note">Note</label>
-            <textarea id="Note" placeholder="- Next step: prototype
-- Blocked on dataset access"></textarea>
+            <textarea id="Note" placeholder="- Next step: prototype&#10;- Blocked on dataset access"></textarea>
           </div>
+        </div>
 
-          <div class="readonly-row" id="metaRow" style="display:none;">
+        <div class="sheet-foot">
+          <div class="sheet-meta" id="metaRow" style="display:none;">
             <span>ID: <b id="metaId"></b></span>
+            <span class="meta-sep">·</span>
             <span>Created: <b id="metaDate"></b></span>
           </div>
-
-          <div class="sheet-actions">
-            <button type="button" class="secondary" id="cancelBtn">Close</button>
-            <button type="submit" class="primary admin-only" id="saveBtn">Save</button>
+          <div class="sheet-foot-actions">
+            <button type="button" class="btn" id="cancelBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveBtn">Update</button>
           </div>
         </div>
       </form>
@@ -191,8 +222,8 @@
         </div>
 
         <div class="login-actions">
-          <button type="button" class="secondary" id="loginCancelBtn">Cancel</button>
-          <button type="submit" class="primary" id="loginSubmitBtn">Unlock</button>
+          <button type="button" class="btn" id="loginCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Unlock</button>
         </div>
       </form>
     </div>

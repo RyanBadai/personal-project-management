@@ -24,12 +24,12 @@ function applyAuthStateUI() {
     authLabel.textContent = 'Logout';
     authBtn.title = 'Exit Admin Mode';
     authIcon.innerHTML =
-      '<path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/>';
+      '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
   } else {
     authLabel.textContent = 'Admin';
     authBtn.title = 'Admin Login';
     authIcon.innerHTML =
-      '<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>';
+      '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
   }
 }
 
@@ -87,7 +87,30 @@ var STATUSES = ['In Progress', 'Idea', 'Saved', 'Done'];
 var ideaFilter = 'All';
 
 var ICON_LINK =
-  '<svg viewBox="0 0 24 24" aria-label="Has resource"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>';
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+var ICON_VIDEO =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/></svg>';
+
+function categoryChip(cat) {
+  return (
+    '<span class="chip chip-' +
+    escapeHtml(cat) +
+    '">' +
+    (cat === 'Video' ? ICON_VIDEO : '') +
+    escapeHtml(cat || '-') +
+    '</span>'
+  );
+}
+
+function statusPill(status) {
+  return (
+    '<span class="status-pill" data-status="' +
+    escapeHtml(status) +
+    '"><i class="status-dot"></i>' +
+    escapeHtml(status) +
+    '</span>'
+  );
+}
 
 var subtitleEl = document.getElementById('subtitle');
 var searchInput = document.getElementById('searchInput');
@@ -215,7 +238,9 @@ function matchesSearch(p) {
 }
 
 function render() {
-  subtitleEl.textContent = allProjects.length + ' project' + (allProjects.length === 1 ? '' : 's') + ' total';
+  var total = allProjects.length;
+  document.getElementById('projectCount').textContent = total + ' Project' + (total === 1 ? '' : 's');
+  subtitleEl.textContent = 'Personal Workspace';
 
   STATUSES.forEach(function (status) {
     var items = allProjects.filter(function (p) {
@@ -248,14 +273,8 @@ function render() {
           (p.Note ? '<div class="tile-note">' + escapeHtml(p.Note) + '</div>' : '') +
           '</div>' +
           '<div class="tile-meta">' +
-          '<span class="chip chip-' +
-          escapeHtml(p.Category) +
-          '">' +
-          escapeHtml(p.Category || '-') +
-          '</span>' +
-          '<span class="indicators">' +
-          (p.Resource ? ICON_LINK : '') +
-          '</span>' +
+          categoryChip(p.Category) +
+          (p.Resource ? '<span class="chip chip-link">' + ICON_LINK + 'Link</span>' : '') +
           '</div>' +
           '</div>'
         );
@@ -284,6 +303,13 @@ function render() {
 searchInput.addEventListener('input', function () {
   searchQuery = searchInput.value.trim().toLowerCase();
   render();
+});
+
+document.addEventListener('keydown', function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    searchInput.focus();
+  }
 });
 
 document.getElementById('ideaFilters').addEventListener('click', function (e) {
@@ -318,19 +344,52 @@ function renderRich(text) {
   return html || '<p class="muted">—</p>';
 }
 
+// Renders one resource per line; lines containing an http(s) URL become links.
+function renderResources(text) {
+  if (!text) return '<p class="muted">—</p>';
+  return (
+    text
+      .split(/\r?\n/)
+      .map(function (line) {
+        var t = line.trim().replace(/^[-*•]\s+/, '');
+        if (!t) return '';
+        var m = t.match(/https?:\/\/[^\s<>"]+/);
+        var href = m ? m[0] : '';
+        var label = href && t === href ? href.replace(/^https?:\/\//, '').replace(/\/$/, '') : t;
+        if (href) {
+          return (
+            '<a class="res-link" href="' +
+            escapeHtml(href) +
+            '" target="_blank" rel="noopener">' +
+            ICON_LINK +
+            '<span>' +
+            escapeHtml(label) +
+            '</span></a>'
+          );
+        }
+        return (
+          '<span class="res-link">' + ICON_LINK + '<span>' + escapeHtml(t) + '</span></span>'
+        );
+      })
+      .join('') || '<p class="muted">—</p>'
+  );
+}
+
 function showViewMode() {
   projectSheet.classList.add('viewing');
   editBtn.style.display = isAdminLoggedIn() ? 'inline-flex' : 'none';
   deleteBtn.style.display = 'none';
+  document.getElementById('sheetModeText').textContent = 'View Mode';
 }
 
 function showEditMode() {
   projectSheet.classList.remove('viewing');
   editBtn.style.display = 'none';
-  deleteBtn.style.display = 'inline-block';
+  deleteBtn.style.display = 'inline-flex';
   deleteBtn.disabled = false;
   saveBtn.textContent = 'Update';
   cancelBtn.textContent = 'Cancel';
+  document.getElementById('sheetModeText').textContent = 'Edit Mode';
   sheetTitle.textContent = 'Edit Project';
   document.getElementById('Idea_Name').focus();
 }
@@ -349,6 +408,7 @@ function openAdd() {
   saveBtn.textContent = 'Save';
   cancelBtn.textContent = 'Cancel';
   sheetTitle.textContent = 'New Project';
+  document.getElementById('sheetModeText').textContent = 'Edit Mode';
   overlay.classList.add('open');
 }
 
@@ -367,16 +427,10 @@ function openProjectDialog(p) {
 
   document.getElementById('viewMetaId').textContent = p.ID_Project;
   document.getElementById('viewMetaDate').textContent = p.Date_Created || '-';
-  document.getElementById('viewChips').innerHTML =
-    '<span class="chip chip-' +
-    escapeHtml(p.Category) +
-    '">' +
-    escapeHtml(p.Category || '-') +
-    '</span>' +
-    '<span class="chip">' +
-    escapeHtml(p.Status) +
-    '</span>';
-  document.getElementById('viewResource').innerHTML = renderRich(p.Resource);
+  document.getElementById('viewName').textContent = p.Idea_Name;
+  document.getElementById('viewCategory').innerHTML = categoryChip(p.Category);
+  document.getElementById('viewStatus').innerHTML = statusPill(p.Status);
+  document.getElementById('viewResource').innerHTML = renderResources(p.Resource);
   document.getElementById('viewNote').innerHTML = renderRich(p.Note);
 
   sheetTitle.textContent = 'Project Details';
@@ -389,6 +443,10 @@ editBtn.addEventListener('click', function () {
 });
 
 document.getElementById('closeViewBtn').addEventListener('click', function () {
+  overlay.classList.remove('open');
+});
+
+document.getElementById('closeXBtn').addEventListener('click', function () {
   overlay.classList.remove('open');
 });
 
